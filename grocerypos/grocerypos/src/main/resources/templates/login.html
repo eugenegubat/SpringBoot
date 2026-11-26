@@ -19,7 +19,7 @@
 </head>
 <body>
 <div class="login-card">
-    <h2>GroceryPOS Login</h2>
+    <h2>STORE NAME LOGIN</h2>
     <div th:if="${errorMessage}" class="error-msg" th:text="${errorMessage}"></div>
     <form th:action="@{/login}" method="post">
         <div class="form-group">
@@ -30,12 +30,8 @@
             <label for="password">Password</label>
             <input type="password" id="password" name="password" required>
         </div>
-        <button type="submit" class="btn-login">Login to POS</button>
+        <button type="submit" class="btn-login">Login</button>
     </form>
-    <div class="demo-credentials">
-        <strong>Default Credentials:</strong><br>
-        Username: <code>admin</code> | Password: <code>admin123</code>
-    </div>
 </div>
 </body>
 </html>
