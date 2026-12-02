@@ -2,36 +2,77 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>GroceryPOS - Products</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GroceryPOS - Inventory</title>
+    <link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <link rel="stylesheet" th:href="@{/css/product-images.css}">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; color: #242424; background: #f4f6f9; }
+        main { max-width: 1100px; margin: 28px auto; padding: 28px; background: white; border-radius: 12px; box-shadow: 0 4px 18px #00000012; }
+        .inventory-title { margin: 0 0 20px; font-size: 1.6rem; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 12px; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
+        th { background: #f6f6f6; }
+        .empty { color: #777; text-align: center; }
+        .success { padding: 10px 12px; margin-bottom: 16px; color: #1b5e20; background: #e8f5e9; border-radius: 6px; }
+        @media (max-width: 600px) {
+            main { margin: 14px; padding: 18px; }
+        }
+    </style>
 </head>
-<body class="bg-gray-100 p-6">
-    <div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-md">
-        <h1 class="text-2xl font-bold mb-4 text-gray-800">Grocery Inventory / Products</h1>
-        <p class="text-gray-600 mb-6">Welcome to your GroceryPOS dashboard!</p>
-        
-        <!-- Temporary placeholder table -->
-        <div class="border rounded overflow-hidden">
-            <table class="w-full text-left border-collapse">
-                <thead class="bg-gray-200">
-                    <tr>
-                        <th class="p-3 border-b">ID</th>
-                        <th class="p-3 border-b">Product Name</th>
-                        <th class="p-3 border-b">Price</th>
-                        <th class="p-3 border-b">Stock</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="p-3 border-b text-center text-gray-500" colspan="4">No products added yet.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="mt-6">
-            <a href="/login" class="text-blue-500 hover:underline">Log out</a>
-        </div>
+<body>
+<nav th:replace="~{fragments/navigation :: navbar('inventory')}"></nav>
+<main>
+    <h1 class="inventory-title">Product Inventory</h1>
+    <div th:if="${successMessage}" class="success" th:text="${successMessage}"></div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Barcode</th>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="product : ${products}">
+                <td th:text="${product.id}">1</td>
+                <td th:text="${product.barcode}">0000000000000</td>
+                <td>
+                    <div class="inventory-product-cell">
+                        <span class="product-image-wrap product-image-wrap--inventory">
+                            <img class="product-thumbnail"
+                                 th:if="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)}"
+                                 th:src="@{${product.imageUrl}}"
+                                 th:alt="${product.name}"
+                                 onerror="this.style.display = 'none'; this.nextElementSibling.style.display = 'flex';">
+                            <span class="product-image-fallback"
+                                  th:style="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)} ? 'display: none' : 'display: flex'"
+                                  aria-label="No product image">No image</span>
+                        </span>
+                        <span th:text="${product.name}">Product name</span>
+                    </div>
+                </td>
+                <td th:text="${#strings.isEmpty(product.category) ? 'Uncategorized' : product.category}">Category</td>
+                <td>₱<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}">0.00</span></td>
+                <td th:text="${product.stockQuantity}">0</td>
+                <td>
+                    <a th:href="@{/products/delete/{id}(id=${product.id})}"
+                       onclick="return confirm('Delete this product?')">Delete</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(products)}">
+                <td class="empty" colspan="7">No products added yet.</td>
+            </tr>
+            </tbody>
+        </table>
     </div>
+</main>
 </body>
 </html>

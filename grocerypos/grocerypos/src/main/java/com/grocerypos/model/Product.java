@@ -24,6 +24,9 @@ public class Product {
     @Column(name = "category")
     private String category;
 
+    @Column(name = "image_url")
+    private String imageUrl;
+
     @NotNull(message = "Price is required")
     @DecimalMin(value = "0.0", inclusive = false, message = "Price must be greater than zero")
     @Column(name = "price", nullable = false, precision = 10, scale = 2)
@@ -60,6 +63,9 @@ public class Product {
 
     public String getCategory() { return category; }                        //this is not included
     public void setCategory(String category) { this.category = category; }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }

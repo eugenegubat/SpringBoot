@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav class="app-navbar" th:fragment="navbar(activePage)" aria-label="Main navigation">
+    <a class="app-brand" th:href="@{/products}">GroceryPOS</a>
+    <div class="app-nav-links">
+        <a class="app-nav-button"
+           th:href="@{/products}"
+           th:classappend="${activePage == 'pos'} ? ' active' : ''"
+           th:attr="aria-current=${activePage == 'pos'} ? 'page' : null">POS Terminal</a>
+        <a class="app-nav-button"
+           th:href="@{/inventory}"
+           th:classappend="${activePage == 'inventory'} ? ' active' : ''"
+           th:attr="aria-current=${activePage == 'inventory'} ? 'page' : null">Product Inventory</a>
+        <a class="app-nav-button" th:href="@{/logout}">Log out</a>
+    </div>
+</nav>
+</body>
+</html>

@@ -32,7 +32,8 @@ public class ProductService {
         if (keyword == null || keyword.trim().isEmpty()) {
             return getAllProducts();
         }
-        return productRepository.findByNameContainingIgnoreCase(keyword);
+        String searchTerm = keyword.trim();
+        return productRepository.findByNameContainingIgnoreCaseOrBarcodeContainingIgnoreCase(searchTerm, searchTerm);
     }
 
     public Product saveProduct(Product product) {

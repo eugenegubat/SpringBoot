@@ -25,7 +25,13 @@ public class ProductController {
         model.addAttribute("products", productService.searchProducts(keyword));
         model.addAttribute("keyword", keyword);
         model.addAttribute("newProduct", new Product());
-        return "products"; // Maps to products.html template
+        model.addAttribute("categories", productService.getAllProducts().stream()
+                .map(Product::getCategory)
+                .filter(category -> category != null && !category.isBlank())
+                .distinct()
+                .sorted()
+                .toList());
+        return "pos";
     }
 
     // Save a new product or update an existing one
@@ -41,7 +47,7 @@ public class ProductController {
         
         productService.saveProduct(product);
         redirectAttributes.addFlashAttribute("successMessage", "Product saved successfully!");
-        return "redirect:/products";
+        return "redirect:/inventory";
     }
 
     // Delete a product by ID
@@ -49,6 +55,6 @@ public class ProductController {
     public String deleteProduct(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         productService.deleteProduct(id);
         redirectAttributes.addFlashAttribute("successMessage", "Product deleted successfully!");
-        return "redirect:/products";
+        return "redirect:/inventory";
     }
 }

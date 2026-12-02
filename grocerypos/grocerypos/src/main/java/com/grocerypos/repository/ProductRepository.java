@@ -9,5 +9,5 @@ import java.util.Optional;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findByBarcode(String barcode);
-    List<Product> findByNameContainingIgnoreCase(String keyword);
+    List<Product> findByNameContainingIgnoreCaseOrBarcodeContainingIgnoreCase(String nameKeyword, String barcodeKeyword);
 }
