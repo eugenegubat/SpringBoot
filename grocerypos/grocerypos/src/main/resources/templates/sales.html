@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guderos System - Sales History</title>
+    <link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; color: var(--slate); background: var(--page-bg); }
+        main { max-width: 1200px; margin: 28px auto; padding: 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+        .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+        h1 { margin: 0; font-size: 1.6rem; }
+        .summary-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .summary-card { padding: 16px 18px; border: 1px solid var(--border); border-top: 3px solid var(--indigo-tint); border-radius: 8px; background: var(--panel-soft); }
+        .summary-card span { display: block; color: var(--muted); font-size: .9rem; }
+        .summary-card strong { display: block; margin-top: 5px; font-size: 1.45rem; color: var(--indigo); white-space: nowrap; }
+        .summary-card strong span { display: inline; color: inherit; font-size: inherit; }
+        .notice { padding: 10px 12px; margin-bottom: 16px; border-radius: 6px; }
+        .success { color: var(--success); background: var(--success-tint); }
+        .error { color: var(--danger); background: var(--danger-tint); }
+        .danger-btn, .view-btn { padding: 8px 12px; border: 0; border-radius: 5px; color: var(--panel); font-weight: 700; cursor: pointer; }
+        .danger-btn { background: var(--indigo); }
+        .danger-btn:hover { background: var(--indigo-hover); }
+        .view-btn { background: var(--indigo); }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: .88rem; vertical-align: middle; }
+        th { color: var(--slate); background: var(--panel-soft); white-space: nowrap; }
+        .money, .number { white-space: nowrap; }
+        .empty { color: var(--muted); text-align: center; padding: 28px; }
+        .receipt-dialog { width: min(460px, calc(100% - 24px)); max-height: 90vh; overflow-y: auto; padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--slate); background: var(--panel); box-shadow: 0 12px 40px rgba(30, 36, 59, 0.25); }
+        .receipt-dialog::backdrop { background: rgba(30, 36, 59, 0.55); }
+        .receipt-paper { padding: 22px; background: var(--panel); color: var(--slate); }
+        .receipt-paper h2, .receipt-paper .receipt-shop { text-align: center; }
+        .receipt-shop { margin: 0 0 15px; color: var(--muted); }
+        .receipt-meta { margin: 5px 0; font-size: .88rem; overflow-wrap: anywhere; }
+        .receipt-lines { width: 100%; margin-top: 16px; border-collapse: collapse; }
+        .receipt-lines th, .receipt-lines td { padding: 6px 3px; border-bottom: 1px dashed var(--border); font-size: .82rem; }
+        .receipt-lines th:last-child, .receipt-lines td:last-child { text-align: right; white-space: nowrap; }
+        .receipt-total { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: .9rem; }
+        .receipt-total.grand { margin-top: 12px; padding-top: 10px; border-top: 2px dashed var(--border); color: var(--coral); font-size: 1.05rem; font-weight: 800; }
+        .receipt-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 22px 22px; }
+        .receipt-close { padding: 8px 12px; border: 0; border-radius: 5px; color: var(--slate); background: var(--indigo-tint); font-weight: 700; cursor: pointer; }
+        @media (max-width: 700px) {
+            main { margin: 14px; padding: 18px; }
+            .page-heading { align-items: flex-start; flex-direction: column; }
+            .summary-cards { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<nav th:replace="~{fragments/navigation :: navbar('sales')}"></nav>
+<main>
+    <div class="page-heading">
+        <h1>Transaction / Sales History</h1>
+        <form th:if="${isAdmin}" th:action="@{/sales/clear}" method="post"
+              onsubmit="return confirm('Clear all transaction and receipt history? This cannot be undone.');">
+            <button type="submit" class="danger-btn">Clear History</button>
+        </form>
+    </div>
+    <div th:if="${successMessage}" class="notice success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="notice error" role="alert" th:text="${errorMessage}"></div>
+
+    <section class="summary-cards" aria-label="Sales summary">
+        <div class="summary-card">
+            <span>Total Transactions</span>
+            <strong th:text="${transactionCount}">0</strong>
+        </div>
+        <div class="summary-card">
+            <span>Total Sales</span>
+            <strong>₱<span th:text="${#numbers.formatDecimal(totalSales, 1, 2)}">0.00</span></strong>
+        </div>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>Receipt Number</th>
+                <th>Date &amp; Time</th>
+                <th>Cashier</th>
+                <th>Items Count</th>
+                <th>Total</th>
+                <th>Cash Tendered</th>
+                <th>Change</th>
+                <th>Receipt</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="sale : ${sales}">
+                <td th:text="${sale.receiptNumber}">RCP-000</td>
+                <td th:text="${sale.formattedCreatedAt}">Dec 03, 2026, 12:30 PM</td>
+                <td th:text="${sale.cashierUsername}">cashier</td>
+                <td class="number" th:text="${#lists.size(sale.items)}">1</td>
+                <td class="money">₱<span th:text="${#numbers.formatDecimal(sale.totalAmount, 1, 2)}">0.00</span></td>
+                <td class="money">₱<span th:text="${#numbers.formatDecimal(sale.cashTendered, 1, 2)}">0.00</span></td>
+                <td class="money">₱<span th:text="${#numbers.formatDecimal(sale.changeAmount, 1, 2)}">0.00</span></td>
+                <td>
+                    <button type="button" class="view-btn" th:attr="data-receipt-dialog=${'receipt-' + sale.id}">
+                        View Receipt
+                    </button>
+                    <dialog class="receipt-dialog" th:id="${'receipt-' + sale.id}">
+                        <section class="receipt-paper">
+                            <h2>Guderos System Receipt</h2>
+                            <p class="receipt-shop">Transaction receipt</p>
+                            <p class="receipt-meta">Receipt: <strong th:text="${sale.receiptNumber}">RCP-000</strong></p>
+                            <p class="receipt-meta">Date: <span th:text="${sale.formattedCreatedAt}">Dec 03, 2026, 12:30 PM</span></p>
+                            <p class="receipt-meta">Cashier: <span th:text="${sale.cashierUsername}">cashier</span></p>
+                            <table class="receipt-lines">
+                                <thead>
+                                <tr><th>Item</th><th>Qty</th><th>Amount</th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="item : ${sale.items}">
+                                    <td th:text="${item.productName}">Product</td>
+                                    <td th:text="${item.quantity}">1</td>
+                                    <td>₱<span th:text="${#numbers.formatDecimal(item.lineTotal, 1, 2)}">0.00</span></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <div class="receipt-total">
+                                <span>Subtotal / Total</span>
+                                <strong>₱<span th:text="${#numbers.formatDecimal(sale.totalAmount, 1, 2)}">0.00</span></strong>
+                            </div>
+                            <div class="receipt-total">
+                                <span>Cash Tendered</span>
+                                <span>₱<span th:text="${#numbers.formatDecimal(sale.cashTendered, 1, 2)}">0.00</span></span>
+                            </div>
+                            <div class="receipt-total grand">
+                                <span>Change</span>
+                                <span>₱<span th:text="${#numbers.formatDecimal(sale.changeAmount, 1, 2)}">0.00</span></span>
+                            </div>
+                        </section>
+                        <div class="receipt-actions">
+                            <button type="button" class="receipt-close" data-close-receipt>Close</button>
+                        </div>
+                    </dialog>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(sales)}">
+                <td class="empty" colspan="8">No transactions have been recorded yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<script>
+    document.addEventListener('click', event => {
+        const viewButton = event.target.closest('[data-receipt-dialog]');
+        if (viewButton) {
+            document.getElementById(viewButton.dataset.receiptDialog).showModal();
+            return;
+        }
+        const closeButton = event.target.closest('[data-close-receipt]');
+        if (closeButton) {
+            closeButton.closest('dialog').close();
+        }
+    });
+</script>
+</body>
+</html>

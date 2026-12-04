@@ -1,7 +1,15 @@
 package com.grocerypos.model;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
 @Entity
@@ -12,10 +20,6 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "product_id")
     private Long id;
-
-    @NotBlank(message = "Barcode is required")
-    @Column(name = "barcode", unique = true, nullable = false)
-    private String barcode;
 
     @NotBlank(message = "Product name is required")
     @Column(name = "product_name", nullable = false)
@@ -28,7 +32,7 @@ public class Product {
     private String imageUrl;
 
     @NotNull(message = "Price is required")
-    @DecimalMin(value = "0.0", inclusive = false, message = "Price must be greater than zero")
+    @DecimalMin(value = "0.0", message = "Price cannot be negative")
     @Column(name = "price", nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
@@ -42,8 +46,7 @@ public class Product {
 
     public Product() {}
 
-    public Product(String barcode, String name, String category, BigDecimal price, Integer stockQuantity, Integer reorderLevel) {
-        this.barcode = barcode;
+    public Product(String name, String category, BigDecimal price, Integer stockQuantity, Integer reorderLevel) {
         this.name = name;
         this.category = category;
         this.price = price;
@@ -55,13 +58,10 @@ public class Product {
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    public String getBarcode() { return barcode; }
-    public void setBarcode(String barcode) { this.barcode = barcode; }
-
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
-    public String getCategory() { return category; }                        //this is not included
+    public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
 
     public String getImageUrl() { return imageUrl; }
@@ -72,6 +72,16 @@ public class Product {
 
     public Integer getStockQuantity() { return stockQuantity; }
     public void setStockQuantity(Integer stockQuantity) { this.stockQuantity = stockQuantity; }
+
+    public boolean isLowStock() {
+        return stockQuantity != null
+                && (stockQuantity == 0
+                || (reorderLevel != null && stockQuantity <= reorderLevel));
+    }
+
+    public boolean isOutOfStock() {
+        return stockQuantity != null && stockQuantity == 0;
+    }
 
     public Integer getReorderLevel() { return reorderLevel; }
     public void setReorderLevel(Integer reorderLevel) { this.reorderLevel = reorderLevel; }

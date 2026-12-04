@@ -2,10 +2,16 @@ package com.grocerypos.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 @Entity
 @Table(name = "users")
 public class User {
+
+    private static final DateTimeFormatter DISPLAY_DATE =
+            DateTimeFormatter.ofPattern("MMM dd, yyyy, hh:mm a", Locale.ENGLISH);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,6 +31,9 @@ public class User {
 
     @Column(name = "role")
     private String role = "CASHIER";
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 
     public User() {}
 
@@ -73,5 +82,24 @@ public class User {
 
     public void setRole(String role) { 
         this.role = role; 
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public String getFormattedCreatedAt() {
+        return createdAt == null ? "Not available" : createdAt.format(DISPLAY_DATE);
+    }
+
+    @PrePersist
+    void setCreatedAtIfMissing() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
     }
 }

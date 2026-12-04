@@ -3,47 +3,140 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GroceryPOS - Inventory</title>
+    <title>Guderos System - Inventory</title>
     <link rel="stylesheet" th:href="@{/css/navigation.css}">
     <link rel="stylesheet" th:href="@{/css/product-images.css}">
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { margin: 0; color: #242424; background: #f4f6f9; }
-        main { max-width: 1100px; margin: 28px auto; padding: 28px; background: white; border-radius: 12px; box-shadow: 0 4px 18px #00000012; }
-        .inventory-title { margin: 0 0 20px; font-size: 1.6rem; }
+        body { margin: 0; color: var(--slate); background: var(--page-bg); }
+        main { max-width: 1100px; margin: 28px auto; padding: 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+        .inventory-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+        .inventory-title { margin: 0; font-size: 1.6rem; }
         .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; text-align: left; }
-        th, td { padding: 12px; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
-        th { background: #f6f6f6; }
-        .empty { color: #777; text-align: center; }
-        .success { padding: 10px 12px; margin-bottom: 16px; color: #1b5e20; background: #e8f5e9; border-radius: 6px; }
+        table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+        th, td { padding: 7px 5px; border-bottom: 1px solid var(--border); font-size: 0.82rem; vertical-align: middle; overflow-wrap: anywhere; }
+        th { color: var(--slate); background: var(--panel-soft); }
+        th:nth-child(1) { width: 5%; }
+        th:nth-child(2) { width: 20%; }
+        th:nth-child(3) { width: 11%; }
+        th:nth-child(4) { width: 9%; }
+        th:nth-child(5) { width: 14%; }
+        th:nth-child(6) { width: 10%; }
+        th:nth-child(7) { width: 31%; }
+        table.read-only th:nth-child(1) { width: 7%; }
+        table.read-only th:nth-child(2) { width: 25%; }
+        table.read-only th:nth-child(3) { width: 15%; }
+        table.read-only th:nth-child(4) { width: 13%; }
+        table.read-only th:nth-child(5) { width: 20%; }
+        table.read-only th:nth-child(6) { width: 20%; }
+        .empty { color: var(--muted); text-align: center; }
+        .notice { padding: 10px 12px; margin-bottom: 16px; border-radius: 6px; }
+        .success { color: var(--success); background: var(--success-tint); }
+        .error { color: var(--danger); background: var(--danger-tint); }
+        .stock-alert-banner { margin: 0 0 20px; padding: 16px 18px; border: 1px solid var(--coral); border-left: 6px solid var(--coral); border-radius: 7px; background: var(--coral-tint); }
+        .stock-alert-banner h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--coral-ink); }
+        .stock-alert-summary { margin: 0 0 10px; color: var(--slate); }
+        .stock-alert-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+        .stock-alert-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 7px 10px; border-radius: 5px; background: var(--panel); }
+        .stock-status-badge { display: inline-block; padding: 3px 7px; border-radius: 12px; font-size: 0.72rem; font-weight: 800; }
+        .out-of-stock-badge { color: var(--panel); background: var(--danger); }
+        .low-stock-badge { color: var(--coral-ink); background: var(--coral-tint); }
+        .out-of-stock-row td { background: var(--danger-tint); }
+        .low-stock-row td { background: var(--coral-tint); }
+        .primary-btn, .action-btn {
+            padding: 8px 12px;
+            border: 0;
+            border-radius: 5px;
+            color: var(--panel);
+            background: var(--indigo);
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .action-btn { display: inline-block; padding: 6px 8px; font-size: 0.75rem; line-height: 1.2; }
+        .edit-btn { background: var(--indigo-bright); }
+        .delete-btn { background: var(--danger); }
+        .restock-form { display: inline-flex; flex: 0 0 auto; gap: 5px; align-items: center; margin: 0; white-space: nowrap; }
+        .restock-form input { width: 48px; min-width: 0; padding: 6px 4px; border: 1px solid var(--border); border-radius: 4px; color: var(--slate); background: var(--panel); font-size: 0.75rem; }
+        .actions-cell { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .actions-cell > a, .actions-cell > form { flex: 0 0 auto; white-space: nowrap; }
+        .inventory-product-cell { min-width: 0; gap: 6px; }
+        .product-image-wrap--inventory { width: 40px; height: 40px; flex-basis: 40px; padding: 3px; }
+        .inventory-product-cell > span:last-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+        dialog { width: min(600px, calc(100% - 28px)); max-height: 90vh; padding: 0; border: 1px solid var(--border); border-radius: 10px; color: var(--slate); background: var(--panel); box-shadow: 0 12px 40px rgba(30, 36, 59, 0.25); }
+        dialog::backdrop { background: rgba(30, 36, 59, 0.55); }
+        .product-form { padding: 24px; }
+        .form-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .form-heading h2 { margin: 0; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .form-field { display: flex; flex-direction: column; gap: 5px; }
+        .form-field.full-width { grid-column: 1 / -1; }
+        .form-field label { font-size: 0.9rem; font-weight: 700; }
+        .form-field input, .form-field select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 5px; color: var(--slate); background: var(--panel); font-size: 1rem; }
+        .form-field input:focus, .form-field select:focus, .restock-form input:focus { border-color: var(--indigo-bright); outline: 2px solid var(--indigo-tint); }
+        .field-error { color: var(--danger); font-size: 0.82rem; }
+        .current-image { display: flex; align-items: center; gap: 10px; margin-top: 6px; color: var(--muted); font-size: 0.85rem; }
+        .current-image img { width: 54px; height: 54px; object-fit: cover; border-radius: 5px; }
+        .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+        .secondary-btn { padding: 8px 12px; border: 0; border-radius: 5px; color: var(--slate); background: var(--indigo-tint); cursor: pointer; font-weight: 700; }
         @media (max-width: 600px) {
             main { margin: 14px; padding: 18px; }
+            .inventory-heading { align-items: flex-start; flex-direction: column; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-field.full-width { grid-column: auto; }
         }
     </style>
 </head>
-<body>
+<body th:attr="data-open-product-modal=${openProductModal}">
 <nav th:replace="~{fragments/navigation :: navbar('inventory')}"></nav>
 <main>
-    <h1 class="inventory-title">Product Inventory</h1>
-    <div th:if="${successMessage}" class="success" th:text="${successMessage}"></div>
+    <div class="inventory-heading">
+        <h1 class="inventory-title">Product Inventory</h1>
+        <button type="button" class="primary-btn" id="addProductButton" th:if="${isAdmin}">Add Product</button>
+    </div>
+    <div th:if="${successMessage}" class="notice success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="notice error" role="alert" th:text="${errorMessage}"></div>
+    <p th:if="${!isAdmin}" class="notice" role="status">
+        Read-only view. Contact an administrator to add, edit, restock, or delete products.
+    </p>
+    <section class="stock-alert-banner" th:if="${!#lists.isEmpty(lowStockProducts)}"
+             role="status" aria-live="polite" aria-labelledby="stockAlertTitle">
+        <h2 id="stockAlertTitle">Stock alerts</h2>
+        <p class="stock-alert-summary">
+            <strong th:text="${outOfStockCount}">0</strong> out of stock
+            <span aria-hidden="true">·</span>
+            <strong th:text="${lowStockCount}">0</strong> low stock
+        </p>
+        <ul class="stock-alert-list">
+            <li th:each="product : ${lowStockProducts}">
+                <strong th:text="${product.name}">Product name</strong>
+                <span class="stock-status-badge"
+                      th:classappend="${product.stockQuantity == 0} ? ' out-of-stock-badge' : ' low-stock-badge'"
+                      th:text="${product.stockQuantity == 0} ? 'OUT OF STOCK' : 'LOW STOCK'">LOW STOCK</span>
+                <span th:text="${'Stock: ' + product.stockQuantity}">Stock: 0</span>
+                <span th:if="${product.reorderLevel != null}"
+                      th:text="${'Reorder level: ' + product.reorderLevel}">Reorder level: 10</span>
+                <a th:if="${isAdmin}" th:href="@{/inventory(editId=${product.id})}">Edit</a>
+            </li>
+        </ul>
+    </section>
     <div class="table-wrap">
-        <table>
+        <table th:class="${!isAdmin} ? 'read-only' : null">
             <thead>
             <tr>
                 <th>ID</th>
-                <th>Barcode</th>
                 <th>Product Name</th>
                 <th>Category</th>
                 <th>Price</th>
                 <th>Stock</th>
-                <th>Actions</th>
+                <th>Reorder Level</th>
+                <th th:if="${isAdmin}">Actions</th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="product : ${products}">
+            <tr th:each="product : ${products}"
+                th:class="${product.stockQuantity != null and product.stockQuantity == 0 ? 'out-of-stock-row' : (product.stockQuantity != null and product.reorderLevel != null and product.stockQuantity <= product.reorderLevel ? 'low-stock-row' : '')}">
                 <td th:text="${product.id}">1</td>
-                <td th:text="${product.barcode}">0000000000000</td>
                 <td>
                     <div class="inventory-product-cell">
                         <span class="product-image-wrap product-image-wrap--inventory">
@@ -61,18 +154,107 @@
                 </td>
                 <td th:text="${#strings.isEmpty(product.category) ? 'Uncategorized' : product.category}">Category</td>
                 <td>₱<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}">0.00</span></td>
-                <td th:text="${product.stockQuantity}">0</td>
                 <td>
-                    <a th:href="@{/products/delete/{id}(id=${product.id})}"
-                       onclick="return confirm('Delete this product?')">Delete</a>
+                    <span th:text="${product.stockQuantity}">0</span>
+                    <span class="stock-status-badge out-of-stock-badge"
+                          th:if="${product.stockQuantity != null and product.stockQuantity == 0}">OUT OF STOCK</span>
+                    <span class="stock-status-badge low-stock-badge"
+                          th:if="${product.stockQuantity != null and product.stockQuantity > 0 and product.reorderLevel != null and product.stockQuantity <= product.reorderLevel}">LOW STOCK</span>
+                </td>
+                <td th:text="${product.reorderLevel}">10</td>
+                <td class="actions-cell" th:if="${isAdmin}">
+                    <a class="action-btn edit-btn" th:href="@{/inventory(editId=${product.id})}">Edit</a>
+                    <form class="restock-form" th:action="@{/products/{id}/restock(id=${product.id})}" method="post">
+                        <input type="number" name="quantity" min="1" value="1" aria-label="Quantity to restock" required>
+                        <button type="submit" class="action-btn">Restock +</button>
+                    </form>
+                    <form th:action="@{/products/delete/{id}(id=${product.id})}" method="post"
+                          onsubmit="return confirm('Delete this product? Products already included in saved sales cannot be deleted.');">
+                        <button type="submit" class="action-btn delete-btn">Delete</button>
+                    </form>
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(products)}">
-                <td class="empty" colspan="7">No products added yet.</td>
+                <td class="empty" th:attr="colspan=${isAdmin ? 7 : 6}">No products added yet.</td>
             </tr>
             </tbody>
         </table>
     </div>
 </main>
+
+<dialog id="productModal" aria-labelledby="productFormTitle" th:if="${isAdmin}">
+    <form class="product-form" th:action="@{/products/save}" th:object="${productForm}"
+          method="post" enctype="multipart/form-data">
+        <input type="hidden" th:field="*{id}">
+        <div class="form-heading">
+            <h2 id="productFormTitle" th:text="${productForm.id == null ? 'Add Product' : 'Edit Product'}">Add Product</h2>
+            <button type="button" class="secondary-btn" id="closeProductModal" aria-label="Close form">Close</button>
+        </div>
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="productName">Product name</label>
+                <input id="productName" type="text" th:field="*{productName}" maxlength="255" required>
+                <span class="field-error" th:if="${#fields.hasErrors('productName')}" th:errors="*{productName}"></span>
+            </div>
+            <div class="form-field">
+                <label for="category">Category</label>
+                <input id="category" type="text" th:field="*{category}" maxlength="255">
+            </div>
+            <div class="form-field">
+                <label for="price">Price (₱)</label>
+                <input id="price" type="number" th:field="*{price}" min="0" step="0.01" required>
+                <span class="field-error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></span>
+            </div>
+            <div class="form-field">
+                <label for="stockQuantity">Stock quantity</label>
+                <input id="stockQuantity" type="number" th:field="*{stockQuantity}" min="0" step="1" required>
+                <span class="field-error" th:if="${#fields.hasErrors('stockQuantity')}" th:errors="*{stockQuantity}"></span>
+            </div>
+            <div class="form-field">
+                <label for="reorderLevel">Reorder level</label>
+                <input id="reorderLevel" type="number" th:field="*{reorderLevel}" min="0" step="1" required>
+                <span class="field-error" th:if="${#fields.hasErrors('reorderLevel')}" th:errors="*{reorderLevel}"></span>
+            </div>
+            <div class="form-field full-width">
+                <label for="image">Product image (PNG, JPEG, GIF, or WEBP)</label>
+                <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+                <div id="currentImagePreview" class="current-image"
+                     th:if="${productForm.currentImageUrl != null and !#strings.isEmpty(productForm.currentImageUrl)}">
+                    <img th:src="@{${productForm.currentImageUrl}}" alt="Current product image">
+                    <span>Current image is kept unless a new image is uploaded.</span>
+                </div>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="primary-btn"
+                    th:text="${productForm.id == null ? 'Save Product' : 'Save Changes'}">Save Product</button>
+        </div>
+    </form>
+</dialog>
+<script>
+    const productModal = document.getElementById('productModal');
+    if (productModal) {
+        document.getElementById('addProductButton').addEventListener('click', () => {
+            const form = productModal.querySelector('form');
+            form.reset();
+            form.querySelector('[name="id"]').value = '';
+            form.querySelector('[name="productName"]').value = '';
+            form.querySelector('[name="category"]').value = '';
+            form.querySelector('[name="price"]').value = '';
+            form.querySelector('[name="stockQuantity"]').value = '';
+            form.querySelector('[name="reorderLevel"]').value = '10';
+            form.querySelector('[name="image"]').value = '';
+            const preview = document.getElementById('currentImagePreview');
+            if (preview) preview.hidden = true;
+            document.getElementById('productFormTitle').textContent = 'Add Product';
+            form.querySelector('[type="submit"]').textContent = 'Save Product';
+            productModal.showModal();
+        });
+        document.getElementById('closeProductModal').addEventListener('click', () => productModal.close());
+        if (document.body.dataset.openProductModal === 'true') {
+            productModal.showModal();
+        }
+    }
+</script>
 </body>
 </html>

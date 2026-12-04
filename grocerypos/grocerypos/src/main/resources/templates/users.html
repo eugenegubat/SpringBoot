@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guderos System - Manage Users</title>
+    <link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; color: var(--slate); background: var(--page-bg); }
+        main { max-width: 1100px; margin: 28px auto; padding: 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+        h1 { margin: 0 0 20px; font-size: 1.6rem; }
+        h2 { margin: 0 0 14px; font-size: 1.15rem; }
+        .notice { padding: 10px 12px; margin-bottom: 16px; border-radius: 6px; }
+        .success { color: var(--success); background: var(--success-tint); }
+        .error { color: var(--danger); background: var(--danger-tint); }
+        .create-panel { margin-bottom: 24px; padding: 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-soft); }
+        .form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
+        .field { display: flex; flex-direction: column; gap: 5px; }
+        .field label { font-size: .88rem; font-weight: 700; }
+        .field input, .field select { min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 5px; color: var(--slate); background: var(--panel); font-size: .95rem; }
+        .field input:focus, .field select:focus { border-color: var(--indigo-bright); outline: 2px solid var(--indigo-tint); }
+        .field-error { color: var(--danger); font-size: .8rem; }
+        .primary-btn, .delete-btn { padding: 9px 13px; border: 0; border-radius: 5px; color: var(--panel); font-weight: 700; cursor: pointer; }
+        .primary-btn { background: var(--indigo); }
+        .delete-btn { padding: 7px 10px; background: var(--danger); }
+        .create-panel .form-grid > div:last-child { display: flex; align-items: flex-end; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: .9rem; vertical-align: middle; }
+        th { color: var(--slate); background: var(--panel-soft); }
+        .role-badge { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: .72rem; font-weight: 800; }
+        .role-admin { color: var(--panel); background: var(--indigo); }
+        .role-cashier { color: var(--coral-ink); background: var(--coral-tint); }
+        .empty { padding: 24px; color: var(--muted); text-align: center; }
+        @media (max-width: 800px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 600px) {
+            main { margin: 14px; padding: 18px; }
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<nav th:replace="~{fragments/navigation :: navbar('users')}"></nav>
+<main>
+    <h1>Manage Users</h1>
+    <div th:if="${successMessage}" class="notice success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="notice error" role="alert" th:text="${errorMessage}"></div>
+
+    <section class="create-panel" aria-labelledby="createUserHeading">
+        <h2 id="createUserHeading">Create User</h2>
+        <form th:action="@{/users}" th:object="${userForm}" method="post" autocomplete="off">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="fullName">Full Name</label>
+                    <input id="fullName" type="text" th:field="*{fullName}" maxlength="255" autocomplete="off" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+                </div>
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input id="username" type="text" th:field="*{username}" maxlength="255" autocomplete="off" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input id="password" type="password" th:field="*{password}" autocomplete="new-password" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                </div>
+                <div class="field">
+                    <label for="role">Role</label>
+                    <select id="role" th:field="*{role}">
+                        <option value="CASHIER">CASHIER</option>
+                        <option value="ADMIN">ADMIN</option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></span>
+                </div>
+                <div><button type="submit" class="primary-btn">Create Account</button></div>
+            </div>
+        </form>
+    </section>
+
+    <h2>Registered Users</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr><th>ID</th><th>Full Name</th><th>Username</th><th>Role</th><th>Created At</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="user : ${users}">
+                <td th:text="${user.id}">1</td>
+                <td th:text="${user.fullName}">Staff Name</td>
+                <td th:text="${user.username}">staff</td>
+                <td>
+                    <span class="role-badge"
+                          th:classappend="${user.role == 'ADMIN'} ? ' role-admin' : ' role-cashier'"
+                          th:text="${user.role}">CASHIER</span>
+                </td>
+                <td th:text="${user.formattedCreatedAt}">Dec 03, 2026, 12:30 PM</td>
+                <td>
+                    <form th:if="${user.id != currentUser.id}"
+                          th:action="@{/users/{id}/delete(id=${user.id})}" method="post"
+                          onsubmit="return confirm('Delete this user account?');">
+                        <button type="submit" class="delete-btn">Delete</button>
+                    </form>
+                    <span th:if="${user.id == currentUser.id}">Current account (cannot be deleted)</span>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(users)}"><td class="empty" colspan="6">No users found.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -1,10 +1,14 @@
 package com.grocerypos.controller;
 
+import com.grocerypos.model.User;
 import com.grocerypos.service.UserService;
 import jakarta.servlet.http.HttpSession;
+import java.util.Optional;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class LoginController {
@@ -16,18 +20,19 @@ public class LoginController {
     }
 
     @GetMapping("/")
-    public String showLoginPage(Model model) {
-        userService.createDefaultUserIfNoneExists();
+    public String showLoginPage() {
+        userService.ensureDefaultUsers();
         return "login";
     }
 
     @PostMapping("/login")
-    public String processLogin(@RequestParam("username") String username,
-                               @RequestParam("password") String password,
+    public String processLogin(@RequestParam(value = "username", required = false) String username,
+                               @RequestParam(value = "password", required = false) String password,
                                HttpSession session,
                                Model model) {
-        if (userService.authenticate(username, password)) {
-            session.setAttribute("loggedInUser", username);
+        Optional<User> authenticatedUser = userService.authenticate(username, password);
+        if (authenticatedUser.isPresent()) {
+            session.setAttribute("loggedInUser", authenticatedUser.get().getUsername());
             return "redirect:/products";
         }
 

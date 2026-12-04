@@ -2,25 +2,30 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>GroceryPOS - Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guderos System - Login</title>
+    <link rel="stylesheet" th:href="@{/css/navigation.css}">
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .login-card { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
-        .login-card h2 { margin-bottom: 25px; color: #333; }
-        .form-group { margin-bottom: 20px; text-align: left; }
-        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; }
-        .form-group input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-        .btn-login { width: 100%; padding: 12px; background-color: #6B46C1; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
-        .btn-login:hover { background-color: #553C9A; }
-        .error-msg { color: #e53e3e; background-color: #fff5f5; border: 1px solid #feb2b2; padding: 10px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; }
-        .demo-credentials { margin-top: 25px; font-size: 13px; color: #718096; background: #edf2f7; padding: 10px; border-radius: 6px; }
+        body { display: flex; min-height: 100vh; justify-content: center; align-items: center; margin: 0; padding: 20px; color: var(--slate); background: var(--page-bg); }
+        .login-card { width: 100%; max-width: 400px; padding: 36px; border: 1px solid var(--border); border-top: 5px solid var(--indigo); border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); }
+        .login-card h1 { margin: 0 0 8px; color: var(--slate); font-size: 1.6rem; text-align: center; }
+        .login-subtitle { margin: 0 0 24px; color: var(--muted); text-align: center; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 6px; color: var(--slate); font-weight: 700; }
+        .form-group input { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 6px; color: var(--slate); background: var(--panel); font-size: 1rem; }
+        .form-group input:focus { border-color: var(--indigo-bright); outline: 2px solid var(--indigo-tint); }
+        .btn-login { width: 100%; padding: 12px; border: 0; border-radius: 6px; color: var(--panel); background: var(--indigo); font-size: 1rem; font-weight: 700; cursor: pointer; }
+        .btn-login:hover { background: var(--indigo-hover); }
+        .error-msg { margin-bottom: 18px; padding: 10px 12px; border-radius: 6px; color: var(--danger); background: var(--danger-tint); font-size: .9rem; }
+        @media (max-width: 480px) { .login-card { padding: 26px 22px; } }
     </style>
 </head>
 <body>
 <div class="login-card">
-    <h2>STORE NAME LOGIN</h2>
-    <div th:if="${errorMessage}" class="error-msg" th:text="${errorMessage}"></div>
+    <h1>Guderos System</h1>
+    <p class="login-subtitle">Sign in to your account</p>
+    <div th:if="${errorMessage}" class="error-msg" role="alert" th:text="${errorMessage}"></div>
     <form th:action="@{/login}" method="post">
         <div class="form-group">
             <label for="username">Username</label>

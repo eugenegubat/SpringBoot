@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GroceryPOS - Cashier Terminal</title>
+    <title>Guderos System - Cashier Terminal</title>
     <link rel="stylesheet" th:href="@{/css/navigation.css}">
     <link rel="stylesheet" th:href="@{/css/product-images.css}">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { display: flex; flex-direction: column; height: 100vh; background-color: #f4f6f9; overflow: hidden; }
+        body { display: flex; flex-direction: column; height: 100vh; color: var(--slate); background-color: var(--page-bg); overflow: hidden; }
 
         /* Main Split Layout */
         .pos-container { display: flex; flex: 1; min-height: 0; height: calc(100vh - 64px); }
@@ -21,25 +21,26 @@
             flex: 1;
             padding: 12px 16px;
             font-size: 1rem;
-            border: 2px solid #ddd;
+            border: 2px solid var(--border);
             border-radius: 8px;
             outline: none;
         }
-        .search-bar:focus { border-color: #d32f2f; }
+        .search-bar:focus { border-color: var(--indigo-bright); outline-color: var(--indigo-tint); }
 
         .category-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
         .cat-btn {
             padding: 8px 14px;
-            border: 1px solid #ddd;
-            background: white;
+            border: 1px solid var(--border);
+            color: var(--slate);
+            background: var(--panel);
             border-radius: 20px;
             cursor: pointer;
             font-weight: 600;
             font-size: 0.9rem;
             transition: all 0.15s;
         }
-        .cat-btn:hover { border-color: #d32f2f; color: #d32f2f; }
-        .cat-btn.active { background: #d32f2f; color: white; border-color: #d32f2f; }
+        .cat-btn:hover { border-color: var(--indigo-bright); color: var(--indigo); }
+        .cat-btn.active { background: var(--indigo); color: var(--panel); border-color: var(--indigo); }
 
         .product-grid {
             display: grid;
@@ -52,33 +53,33 @@
             min-height: 220px;
             flex-direction: column;
             align-items: center;
-            background: white;
+            background: var(--panel);
             border-radius: 10px;
             padding: 16px;
             text-align: center;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            box-shadow: var(--shadow);
             cursor: pointer;
             transition: transform 0.1s, border 0.1s;
-            border: 2px solid transparent;
+            border: 1px solid var(--border);
             user-select: none;
             width: 100%;
             color: inherit;
         }
         .product-card[hidden] { display: none; }
-        .product-card:hover { transform: translateY(-3px); border-color: #fbc02d; }
+        .product-card:hover { transform: translateY(-3px); border-color: var(--coral); }
         .product-card:active { transform: scale(0.97); }
-        .product-card:disabled { opacity: 0.5; cursor: not-allowed; background: #eee; }
-        .product-category { width: 100%; overflow: hidden; font-size: 0.72rem; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; color: #888; font-weight: 700; margin-bottom: 4px; }
-        .product-name { display: -webkit-box; min-height: 2rem; width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 700; font-size: 0.85rem; line-height: 1rem; color: #333; margin-bottom: 8px; }
-        .product-price { font-size: 1.05rem; font-weight: 800; line-height: 1.25rem; color: #d32f2f; margin-bottom: 6px; }
-        .product-stock { font-size: 0.82rem; line-height: 1rem; color: #666; }
-        .empty-products { padding: 28px; color: #777; text-align: center; }
+        .product-card:disabled { opacity: 0.5; cursor: not-allowed; background: var(--panel-soft); }
+        .product-category { width: 100%; overflow: hidden; font-size: 0.72rem; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+        .product-name { display: -webkit-box; min-height: 2rem; width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 700; font-size: 0.85rem; line-height: 1rem; color: var(--slate); margin-bottom: 8px; }
+        .product-price { font-size: 1.05rem; font-weight: 800; line-height: 1.25rem; color: var(--coral); margin-bottom: 6px; }
+        .product-stock { font-size: 0.82rem; line-height: 1rem; color: var(--muted); }
+        .empty-products { padding: 28px; color: var(--muted); text-align: center; }
 
         /* Right Panel: Current Order / Receipt (32%) */
         .cart-section {
             width: 32%;
-            background: white;
-            border-left: 2px solid #e0e0e0;
+            background: var(--panel);
+            border-left: 2px solid var(--border);
             display: flex;
             flex-direction: column;
             padding: 20px;
@@ -87,14 +88,14 @@
             font-size: 1.2rem;
             font-weight: 700;
             padding-bottom: 12px;
-            border-bottom: 2px dashed #ccc;
+            border-bottom: 2px dashed var(--border);
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
         .clear-btn {
-            background: #ffebee;
-            color: #c62828;
+            background: var(--coral-tint);
+            color: var(--coral-ink);
             border: none;
             padding: 5px 10px;
             border-radius: 5px;
@@ -109,28 +110,43 @@
             justify-content: space-between;
             align-items: center;
             padding: 10px 0;
-            border-bottom: 1px solid #f0f0f0;
+            border-bottom: 1px solid var(--border);
         }
         .item-info { flex: 1; }
         .item-title { font-weight: 600; font-size: 0.95rem; }
-        .item-sub { font-size: 0.85rem; color: #777; }
+        .item-sub { font-size: 0.85rem; color: var(--muted); }
         .qty-controls { display: flex; align-items: center; gap: 8px; }
         .qty-btn {
             width: 28px; height: 28px;
             border: none; border-radius: 5px;
-            background: #eee; font-weight: bold; cursor: pointer;
+            color: var(--slate); background: var(--indigo-tint); font-weight: bold; cursor: pointer;
         }
-        .qty-btn:hover { background: #ddd; }
+        .qty-btn:hover { background: var(--indigo-tint); }
+        .qty-input {
+            width: 46px;
+            padding: 4px 2px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            text-align: center;
+        }
+        .stock-notice {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: 5px;
+            color: var(--coral-ink);
+            background: var(--coral-tint);
+            font-size: 0.85rem;
+        }
 
         /* Totals & Checkout */
-        .checkout-box { border-top: 2px dashed #ccc; padding-top: 15px; }
+        .checkout-box { border-top: 2px dashed var(--border); padding-top: 15px; }
         .summary-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 1rem; }
-        .grand-total { font-size: 1.4rem; font-weight: 800; color: #d32f2f; margin: 10px 0; }
+        .grand-total { font-size: 1.4rem; font-weight: 800; color: var(--coral); margin: 10px 0; }
         .cash-input {
             width: 100%;
             padding: 10px;
             font-size: 1.1rem;
-            border: 2px solid #ccc;
+            border: 2px solid var(--border);
             border-radius: 6px;
             margin-bottom: 10px;
             text-align: right;
@@ -138,8 +154,8 @@
         .pay-btn {
             width: 100%;
             padding: 15px;
-            background-color: #2e7d32;
-            color: white;
+            background-color: var(--indigo);
+            color: var(--panel);
             font-size: 1.2rem;
             font-weight: bold;
             border: none;
@@ -147,13 +163,55 @@
             cursor: pointer;
             transition: background 0.2s;
         }
-        .pay-btn:hover { background-color: #1b5e20; }
-        .pay-btn:disabled { background-color: #9e9e9e; cursor: not-allowed; }
+        .pay-btn:hover { background-color: var(--indigo-hover); }
+        .pay-btn:disabled { background-color: var(--muted); cursor: not-allowed; }
+        .checkout-error {
+            margin-bottom: 10px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            color: var(--danger);
+            background: var(--danger-tint);
+        }
+        .receipt-modal[hidden] { display: none; }
+        .receipt-modal {
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(30, 36, 59, 0.55);
+        }
+        .receipt-dialog {
+            width: min(560px, 100%);
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px;
+            border-radius: 12px;
+            background: var(--panel);
+            box-shadow: 0 12px 40px rgba(30, 36, 59, 0.25);
+        }
+        .receipt-title { margin-bottom: 6px; color: var(--indigo); }
+        .receipt-meta { margin: 4px 0; color: var(--muted); }
+        .receipt-table { width: 100%; margin: 20px 0; border-collapse: collapse; }
+        .receipt-table th, .receipt-table td { padding: 9px 5px; border-bottom: 1px solid var(--border); text-align: left; }
+        .receipt-table th:last-child, .receipt-table td:last-child { text-align: right; }
+        .receipt-totals { margin-top: 16px; padding-top: 12px; border-top: 2px dashed var(--border); }
+        .receipt-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+        .receipt-actions button {
+            padding: 9px 16px;
+            border: 0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .receipt-close { color: var(--slate); background: var(--indigo-tint); }
         @media (max-width: 760px) {
             body { height: auto; min-height: 100vh; overflow: auto; }
             .pos-container { height: auto; flex-direction: column; }
             .products-section, .cart-section { width: 100%; }
-            .cart-section { min-height: 480px; border-left: 0; border-top: 2px solid #e0e0e0; }
+            .cart-section { min-height: 480px; border-left: 0; border-top: 2px solid var(--border); }
         }
         @media (max-width: 480px) {
             .products-section, .cart-section { padding: 14px; }
@@ -170,7 +228,7 @@
         <!-- LEFT: Clickable Products Grid -->
         <div class="products-section">
             <div class="filter-controls">
-                <input type="search" id="searchInput" class="search-bar" placeholder="Search product name or barcode..." aria-label="Search products" th:value="${keyword}">
+                <input type="search" id="searchInput" class="search-bar" placeholder="Search product name or category..." aria-label="Search products" th:value="${keyword}">
             </div>
 
             <!-- Category Quick-Filter Buttons -->
@@ -187,7 +245,6 @@
                      th:data-id="${product.id}"
                      th:data-name="${product.name}"
                      th:data-category="${product.category}"
-                     th:data-barcode="${product.barcode}"
                      th:data-price="${product.price}"
                      th:data-stock="${product.stockQuantity}">
                     <span class="product-image-wrap">
@@ -216,8 +273,9 @@
                 <button type="button" class="clear-btn" id="clearCartButton">Clear</button>
             </div>
 
+            <p id="stockNotice" class="stock-notice" role="status" hidden></p>
             <div class="cart-items" id="cartItems">
-                <p style="color: #999; text-align: center; margin-top: 40px;">Click an item on the left to start an order.</p>
+                <p style="color: var(--muted); text-align: center; margin-top: 40px;">Click an item on the left to start an order.</p>
             </div>
 
             <div class="checkout-box">
@@ -235,13 +293,39 @@
 
                 <div class="summary-row" style="font-weight: 700; font-size: 1.1rem; margin-bottom: 12px;">
                     <span>Change:</span>
-                    <span style="color: #2e7d32;">₱<span id="changeAmount">0.00</span></span>
+                    <span style="color: var(--success);">₱<span id="changeAmount">0.00</span></span>
                 </div>
 
+                <p id="checkoutError" class="checkout-error" role="alert" hidden></p>
                 <button type="button" class="pay-btn" id="payButton" disabled>COMPLETE PAYMENT</button>
             </div>
         </div>
 
+    </div>
+
+    <div id="receiptModal" class="receipt-modal" role="dialog" aria-modal="true"
+         aria-labelledby="receiptTitle" hidden>
+        <section class="receipt-dialog">
+            <h2 id="receiptTitle" class="receipt-title">Payment complete</h2>
+            <p class="receipt-meta">Receipt: <strong id="receiptNumber"></strong></p>
+            <p class="receipt-meta">Date: <span id="receiptTimestamp"></span></p>
+            <p class="receipt-meta">Cashier: <span id="receiptCashier"></span></p>
+            <table class="receipt-table">
+                <thead>
+                <tr><th>Item</th><th>Qty</th><th>Amount</th></tr>
+                </thead>
+                <tbody id="receiptItems"></tbody>
+            </table>
+            <div class="receipt-totals">
+                <div class="summary-row"><span>Subtotal:</span><span>₱<span id="receiptSubtotal"></span></span></div>
+                <div class="summary-row grand-total"><span>TOTAL:</span><span>₱<span id="receiptTotal"></span></span></div>
+                <div class="summary-row"><span>Cash Tendered:</span><span>₱<span id="receiptCash"></span></span></div>
+                <div class="summary-row"><strong>Change:</strong><strong>₱<span id="receiptChange"></span></strong></div>
+            </div>
+            <div class="receipt-actions">
+                <button type="button" id="closeReceiptButton" class="receipt-close">Close</button>
+            </div>
+        </section>
     </div>
 
     <script>
@@ -250,14 +334,19 @@
         const cartContainer = document.getElementById('cartItems');
         const searchInput = document.getElementById('searchInput');
         const payButton = document.getElementById('payButton');
+        const checkoutError = document.getElementById('checkoutError');
+        const stockNotice = document.getElementById('stockNotice');
+        const receiptModal = document.getElementById('receiptModal');
         let selectedCategory = 'ALL';
         let totalCents = 0;
+        let checkoutInProgress = false;
 
         function formatMoney(cents) {
             return (cents / 100).toFixed(2);
         }
 
         function addToCart(card) {
+            if (card.disabled) return;
             const id = card.dataset.id;
             const item = cart.get(id) || {
                 id,
@@ -287,6 +376,50 @@
             renderCart();
         }
 
+        function commitQuantity(id, input, keepFocus) {//keyboard quantity input
+            const item = cart.get(id);
+            if (!item) return;
+
+            if (input.value === '') {
+                input.value = item.qty;
+                return;
+            }
+
+            const quantity = Number(input.value);
+            if (!Number.isInteger(quantity) || quantity < 0) {
+                input.value = item.qty;
+                return;
+            }
+            if (quantity === 0) {
+                cart.delete(id);
+                renderCart();
+                return;
+            }
+
+            const cappedQuantity = Math.min(quantity, item.maxStock);
+            if (quantity > item.maxStock) {
+                stockNotice.textContent =
+                    `${item.name}: quantity capped at ${item.maxStock}; that is the available stock.`;
+                stockNotice.hidden = false;
+            }
+            if (cappedQuantity === item.qty) {
+                input.value = item.qty;
+                return;
+            }
+
+            item.qty = cappedQuantity;
+            renderCart();
+            if (keepFocus) {
+                const updatedInput = cartContainer.querySelector(
+                    `.qty-input[data-id="${id}"]`
+                );
+                if (updatedInput) {
+                    updatedInput.focus();
+                    updatedInput.select();
+                }
+            }
+        }
+
         function removeFromCart(id) {
             cart.delete(id);
             renderCart();
@@ -307,7 +440,7 @@
                 const emptyMessage = document.createElement('p');
                 emptyMessage.className = 'empty-cart';
                 emptyMessage.textContent = 'Click an item on the left to start an order.';
-                emptyMessage.style.cssText = 'color:#999;text-align:center;margin-top:40px';
+                emptyMessage.style.cssText = 'color:var(--muted);text-align:center;margin-top:40px';
                 cartContainer.append(emptyMessage);
             }
 
@@ -336,8 +469,23 @@
                 decrease.textContent = '-';
                 decrease.setAttribute('aria-label', `Decrease ${item.name} quantity`);
                 decrease.addEventListener('click', () => updateQty(item.id, -1));
-                const quantity = document.createElement('span');
-                quantity.textContent = item.qty;
+                const quantity = document.createElement('input');
+                quantity.type = 'number';
+                quantity.className = 'qty-input';
+                quantity.min = '1';
+                quantity.max = item.maxStock;
+                quantity.step = '1';
+                quantity.value = item.qty;
+                quantity.dataset.id = item.id;
+                quantity.setAttribute('aria-label', `${item.name} quantity`);
+                quantity.addEventListener('change', () => commitQuantity(item.id, quantity, false));
+                quantity.addEventListener('blur', () => commitQuantity(item.id, quantity, false));
+                quantity.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        commitQuantity(item.id, quantity, true);
+                    }
+                });
                 const increase = document.createElement('button');
                 increase.type = 'button';
                 increase.className = 'qty-btn';
@@ -366,16 +514,104 @@
             const cashCents = Number.isFinite(cashValue) ? Math.round(cashValue * 100) : 0;
             const canPay = cart.size > 0 && cashCents >= totalCents;
             document.getElementById('changeAmount').textContent = formatMoney(Math.max(0, cashCents - totalCents));
-            payButton.disabled = !canPay;
+            payButton.disabled = !canPay || checkoutInProgress;
+        }
+
+        function showCheckoutError(message) {
+            checkoutError.textContent = message;
+            checkoutError.hidden = false;
+        }
+
+        function updateProductStocks(receiptItems) {
+            receiptItems.forEach(item => {
+                const card = document.querySelector(`.product-card[data-id="${item.productId}"]`);
+                if (!card) return;
+                card.dataset.stock = item.remainingStock;
+                card.querySelector('.product-stock span').textContent = item.remainingStock;
+                card.disabled = item.remainingStock <= 0;
+            });
+        }
+
+        function showReceipt(receipt) {
+            document.getElementById('receiptNumber').textContent = receipt.receiptNumber;
+            const receiptDate = new Date(receipt.createdAt);
+            const formattedDate = new Intl.DateTimeFormat('en-US', {
+                month: 'short', day: '2-digit', year: 'numeric'
+            }).format(receiptDate);
+            const formattedTime = new Intl.DateTimeFormat('en-US', {
+                hour: '2-digit', minute: '2-digit', hour12: true
+            }).format(receiptDate);
+            document.getElementById('receiptTimestamp').textContent =
+                `${formattedDate}, ${formattedTime}`;
+            document.getElementById('receiptCashier').textContent = receipt.cashierUsername;
+            document.getElementById('receiptSubtotal').textContent = receipt.totalAmount;
+            document.getElementById('receiptTotal').textContent = receipt.totalAmount;
+            document.getElementById('receiptCash').textContent = receipt.cashTendered;
+            document.getElementById('receiptChange').textContent = receipt.changeAmount;
+
+            const receiptItems = document.getElementById('receiptItems');
+            receiptItems.replaceChildren();
+            receipt.items.forEach(item => {
+                const row = document.createElement('tr');
+                const name = document.createElement('td');
+                name.textContent = item.productName;
+                const quantity = document.createElement('td');
+                quantity.textContent = item.quantity;
+                const amount = document.createElement('td');
+                amount.textContent = `₱${item.lineTotal}`;
+                row.append(name, quantity, amount);
+                receiptItems.append(row);
+            });
+            receiptModal.hidden = false;
+            document.getElementById('closeReceiptButton').focus();
+        }
+
+        async function completePayment() {
+            if (payButton.disabled || checkoutInProgress) return;
+            checkoutError.hidden = true;
+            checkoutInProgress = true;
+            calculateChange();
+            try {
+                const response = await fetch('/api/checkout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        items: [...cart.values()].map(item => ({
+                            productId: Number(item.id),
+                            quantity: item.qty
+                        })),
+                        cashTendered: Number(cashInput.value)
+                    })
+                });
+                let result;
+                try {
+                    result = await response.json();
+                } catch (error) {
+                    throw new Error(response.ok
+                        ? 'The server returned an invalid receipt.'
+                        : `Checkout failed (${response.status}).`);
+                }
+                if (!response.ok) {
+                    throw new Error(result.message || `Checkout failed (${response.status}).`);
+                }
+                updateProductStocks(result.items);
+                clearCart();
+                showReceipt(result);
+            } catch (error) {
+                showCheckoutError(error.message || 'Checkout failed. Please try again.');
+            } finally {
+                checkoutInProgress = false;
+                calculateChange();
+            }
         }
 
         function filterProducts() {
             const query = searchInput.value.trim().toLocaleLowerCase();
             document.querySelectorAll('.product-card').forEach(card => {
                 const name = (card.dataset.name || '').toLocaleLowerCase();
-                const barcode = (card.dataset.barcode || '').toLocaleLowerCase();
-                const category = card.dataset.category || '';
-                const matchesSearch = name.includes(query) || barcode.includes(query);
+                const category = (card.dataset.category || '').toLocaleLowerCase();
+                const matchesSearch = name.includes(query) || category.includes(query)
+                    || card.dataset.id === query;
                 const matchesCategory = selectedCategory === 'ALL' || category === selectedCategory;
                 card.hidden = !matchesSearch || !matchesCategory;
             });
@@ -396,12 +632,15 @@
         searchInput.addEventListener('input', filterProducts);
         cashInput.addEventListener('input', calculateChange);
         document.getElementById('clearCartButton').addEventListener('click', clearCart);
-        payButton.addEventListener('click', () => {
-            if (payButton.disabled) return;
-            const cashValue = Number.parseFloat(cashInput.value);
-            const cashCents = Math.round(cashValue * 100);
-            alert(`Payment complete.\nTotal: ₱${formatMoney(totalCents)}\nCash: ₱${formatMoney(cashCents)}\nChange: ₱${formatMoney(cashCents - totalCents)}`);
-            clearCart();
+        payButton.addEventListener('click', completePayment);
+        document.getElementById('closeReceiptButton').addEventListener('click', () => {
+            receiptModal.hidden = true;
+        });
+        receiptModal.addEventListener('click', event => {
+            if (event.target === receiptModal) receiptModal.hidden = true;
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !receiptModal.hidden) receiptModal.hidden = true;
         });
         filterProducts();
         renderCart();
