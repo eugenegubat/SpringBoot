@@ -21,7 +21,6 @@ public class LoginController {
 
     @GetMapping("/")
     public String showLoginPage() {
-        userService.ensureDefaultUsers();
         return "login";
     }
 

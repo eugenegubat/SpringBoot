@@ -1,6 +1,7 @@
 package com.grocerypos.config;
 
 import com.grocerypos.service.UserService;
+import com.grocerypos.service.LoyaltyMemberService;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,5 +19,10 @@ public class SecurityConfig {
     @Bean
     public ApplicationRunner defaultAccountInitializer(UserService userService) {
         return args -> userService.ensureDefaultUsers();
+    }
+
+    @Bean
+    public ApplicationRunner sampleLoyaltyMemberInitializer(LoyaltyMemberService loyaltyMemberService) {
+        return args -> loyaltyMemberService.ensureSampleMembers();
     }
 }

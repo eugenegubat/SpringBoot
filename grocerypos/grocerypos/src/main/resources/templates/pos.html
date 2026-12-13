@@ -83,6 +83,7 @@
             display: flex;
             flex-direction: column;
             padding: 20px;
+            overflow-y: auto;
         }
         .cart-header {
             font-size: 1.2rem;
@@ -141,6 +142,17 @@
         /* Totals & Checkout */
         .checkout-box { border-top: 2px dashed var(--border); padding-top: 15px; }
         .summary-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 1rem; }
+        .checkout-field { display: block; margin: 8px 0; font-size: .9rem; font-weight: 600; }
+        .checkout-field input, .checkout-field select {
+            width: 100%;
+            margin-top: 4px;
+            padding: 9px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--slate);
+            background: var(--panel);
+        }
+        .checkout-field input:disabled { background: var(--panel-soft); }
         .grand-total { font-size: 1.4rem; font-weight: 800; color: var(--coral); margin: 10px 0; }
         .cash-input {
             width: 100%;
@@ -283,13 +295,58 @@
                     <span>Total Items:</span>
                     <span id="totalQty">0</span>
                 </div>
+                <div class="summary-row">
+                    <span>Subtotal:</span>
+                    <span>₱<span id="subtotalAmount">0.00</span></span>
+                </div>
+                <div class="summary-row">
+                    <span id="baseSalesLabel">Vatable Sales:</span>
+                    <span>₱<span id="baseSalesAmount">0.00</span></span>
+                </div>
+                <div class="summary-row">
+                    <span>VAT (12%):</span>
+                    <span>₱<span id="vatAmount">0.00</span></span>
+                </div>
+                <div class="summary-row">
+                    <span>Senior/PWD Discount:</span>
+                    <span>-₱<span id="discountAmount">0.00</span></span>
+                </div>
+                <div class="summary-row" id="pointsRedemptionSummary" hidden>
+                    <span>Points Redeemed:</span>
+                    <span>-₱<span id="pointsRedemptionAmount">0.00</span></span>
+                </div>
                 <div class="summary-row grand-total">
                     <span>TOTAL:</span>
                     <span>₱<span id="grandTotal">0.00</span></span>
                 </div>
 
-                <label style="font-size: 0.9rem; font-weight: 600;">Cash Tendered (₱):</label>
+                <label class="checkout-field" for="customerType">Customer Type:
+                    <select id="customerType">
+                        <option value="REGULAR">Regular</option>
+                        <option value="SENIOR_PWD">Senior Citizen / PWD</option>
+                    </select>
+                </label>
+                <label class="checkout-field" id="idNumberField" for="idNumber" hidden>ID Number:
+                    <input type="text" id="idNumber" maxlength="100" autocomplete="off">
+                </label>
+                <label class="checkout-field" for="loyaltyCardNumber">Loyalty Card No. (SMAC / SDMC):
+                    <input type="text" id="loyaltyCardNumber" maxlength="100" autocomplete="off">
+                </label>
+                <p id="loyaltyMemberPreview" class="stock-notice" role="status" hidden></p>
+                <label class="checkout-field" id="pointsRedemptionField" for="pointsRedeemedInput" hidden>
+                    Redeem Points (1 point = ₱1.00)
+                    <span>Available: <strong id="availablePoints">0.00</strong></span>
+                    <input type="number" id="pointsRedeemedInput" min="0" step="0.01"
+                           value="0.00" disabled>
+                </label>
+                <div class="summary-row" id="pointsRow" hidden>
+                    <span>Points Earned:</span>
+                    <span id="pointsEarned">0.00</span>
+                </div>
+
+                <label class="checkout-field" for="cashInput">Cash Tendered (₱):
                 <input type="number" id="cashInput" class="cash-input" min="0" step="0.01" placeholder="0.00" aria-label="Cash tendered">
+                </label>
 
                 <div class="summary-row" style="font-weight: 700; font-size: 1.1rem; margin-bottom: 12px;">
                     <span>Change:</span>
@@ -317,7 +374,13 @@
                 <tbody id="receiptItems"></tbody>
             </table>
             <div class="receipt-totals">
-                <div class="summary-row"><span>Subtotal:</span><span>₱<span id="receiptSubtotal"></span></span></div>
+                <div class="summary-row"><span id="receiptBaseSalesLabel">Vatable Sales:</span><span>₱<span id="receiptVatableSales"></span></span></div>
+                <div class="summary-row"><span>VAT:</span><span>₱<span id="receiptVat"></span></span></div>
+                <div class="summary-row"><span>Discount:</span><span>-₱<span id="receiptDiscount"></span></span></div>
+                <div class="summary-row"><span>Customer Type:</span><span id="receiptCustomerType"></span></div>
+                <div class="summary-row"><span>ID / Loyalty Card:</span><span id="receiptIdOrCard"></span></div>
+                <div class="summary-row"><span>Points Earned:</span><span id="receiptPoints"></span></div>
+                <div class="summary-row"><span>Points Redeemed:</span><span id="receiptPointsRedeemed"></span></div>
                 <div class="summary-row grand-total"><span>TOTAL:</span><span>₱<span id="receiptTotal"></span></span></div>
                 <div class="summary-row"><span>Cash Tendered:</span><span>₱<span id="receiptCash"></span></span></div>
                 <div class="summary-row"><strong>Change:</strong><strong>₱<span id="receiptChange"></span></strong></div>
@@ -337,9 +400,18 @@
         const checkoutError = document.getElementById('checkoutError');
         const stockNotice = document.getElementById('stockNotice');
         const receiptModal = document.getElementById('receiptModal');
+        const customerTypeInput = document.getElementById('customerType');
+        const idNumberInput = document.getElementById('idNumber');
+        const loyaltyCardInput = document.getElementById('loyaltyCardNumber');
+        const loyaltyMemberPreview = document.getElementById('loyaltyMemberPreview');
+        const pointsRedeemedInput = document.getElementById('pointsRedeemedInput');
         let selectedCategory = 'ALL';
         let totalCents = 0;
         let checkoutInProgress = false;
+        let loyaltyMember = null;
+        let loyaltyLookupPending = false;
+        let loyaltyLookupSequence = 0;
+        let loyaltyLookupTimeout;
 
         function formatMoney(cents) {
             return (cents / 100).toFixed(2);
@@ -428,6 +500,15 @@
         function clearCart() {
             cart.clear();
             cashInput.value = '';
+            customerTypeInput.value = 'REGULAR';
+            idNumberInput.value = '';
+            loyaltyCardInput.value = '';
+            pointsRedeemedInput.value = '0.00';
+            loyaltyMember = null;
+            loyaltyLookupPending = false;
+            loyaltyLookupSequence++;
+            loyaltyMemberPreview.hidden = true;
+            updateCustomerFields();
             renderCart();
         }
 
@@ -505,16 +586,160 @@
             });
 
             document.getElementById('totalQty').textContent = totalQty;
-            document.getElementById('grandTotal').textContent = formatMoney(totalCents);
+            document.getElementById('subtotalAmount').textContent = formatMoney(totalCents);
+            calculateChange();
+        }
+
+        function getOrderTotals() {
+            const baseSalesCents = Math.round(totalCents / 1.12);
+            if (customerTypeInput.value === 'SENIOR_PWD') {
+                const discountCents = Math.round(baseSalesCents * 0.20);
+                return {
+                    baseSalesCents,
+                    vatCents: 0,
+                    discountCents,
+                    finalTotalCents: baseSalesCents - discountCents
+                };
+            }
+            return {
+                baseSalesCents,
+                vatCents: totalCents - baseSalesCents,
+                discountCents: 0,
+                finalTotalCents: totalCents
+            };
+        }
+
+        function getMaximumPointsRedeemCents() {
+            if (customerTypeInput.value !== 'REGULAR' || !loyaltyMember) return 0;
+            const availablePointsCents = Math.max(
+                0, Math.round(Number(loyaltyMember.totalPoints) * 100));
+            return Math.min(availablePointsCents, getOrderTotals().finalTotalCents);
+        }
+
+        function updateCustomerFields() {
+            const isSeniorPwd = customerTypeInput.value === 'SENIOR_PWD';
+            document.getElementById('idNumberField').hidden = !isSeniorPwd;
+            idNumberInput.required = isSeniorPwd;
+            loyaltyCardInput.disabled = isSeniorPwd;
+            if (isSeniorPwd) {
+                window.clearTimeout(loyaltyLookupTimeout);
+                loyaltyLookupSequence++;
+                loyaltyLookupPending = false;
+                loyaltyMember = null;
+                loyaltyMemberPreview.hidden = true;
+                pointsRedeemedInput.value = '0.00';
+            } else if (loyaltyCardInput.value.trim()) {
+                checkLoyaltyMember();
+            }
+            document.getElementById('baseSalesLabel').textContent =
+                isSeniorPwd ? 'VAT-Exempt Sales:' : 'Vatable Sales:';
+            document.getElementById('pointsRow').hidden = isSeniorPwd || !loyaltyCardInput.value.trim();
             calculateChange();
         }
 
         function calculateChange() {
+            const totals = getOrderTotals();
             const cashValue = Number.parseFloat(cashInput.value);
             const cashCents = Number.isFinite(cashValue) ? Math.round(cashValue * 100) : 0;
-            const canPay = cart.size > 0 && cashCents >= totalCents;
-            document.getElementById('changeAmount').textContent = formatMoney(Math.max(0, cashCents - totalCents));
+            const needsId = customerTypeInput.value === 'SENIOR_PWD' && !idNumberInput.value.trim();
+            const cardNeedsValidation = customerTypeInput.value === 'REGULAR'
+                && loyaltyCardInput.value.trim()
+                && (loyaltyLookupPending || !loyaltyMember);
+            const canRedeemPoints = customerTypeInput.value === 'REGULAR'
+                && loyaltyMember && Number(loyaltyMember.totalPoints) > 0;
+            const redemptionField = document.getElementById('pointsRedemptionField');
+            redemptionField.hidden = !canRedeemPoints;
+            pointsRedeemedInput.disabled = !canRedeemPoints;
+            const maximumRedeemCents = getMaximumPointsRedeemCents();
+            pointsRedeemedInput.max = formatMoney(maximumRedeemCents);
+            document.getElementById('availablePoints').textContent =
+                canRedeemPoints ? Number(loyaltyMember.totalPoints).toFixed(2) : '0.00';
+
+            const enteredPoints = pointsRedeemedInput.value.trim() === ''
+                ? 0 : Number.parseFloat(pointsRedeemedInput.value);
+            const redemptionPrecisionValid = Number.isFinite(enteredPoints)
+                && Math.abs(enteredPoints * 100 - Math.round(enteredPoints * 100)) < 0.0000001;
+            const requestedRedeemCents = Number.isFinite(enteredPoints)
+                ? Math.round(enteredPoints * 100) : -1;
+            const redemptionValid = redemptionPrecisionValid && requestedRedeemCents >= 0
+                && requestedRedeemCents <= maximumRedeemCents;
+            const pointsRedeemedCents = redemptionValid ? requestedRedeemCents : 0;
+            const finalTotalCents = totals.finalTotalCents - pointsRedeemedCents;
+            const canPay = cart.size > 0 && cashCents >= finalTotalCents
+                && !needsId && !cardNeedsValidation && redemptionValid;
+            document.getElementById('baseSalesAmount').textContent = formatMoney(totals.baseSalesCents);
+            document.getElementById('vatAmount').textContent = formatMoney(totals.vatCents);
+            document.getElementById('discountAmount').textContent = formatMoney(totals.discountCents);
+            document.getElementById('pointsRedemptionAmount').textContent =
+                formatMoney(pointsRedeemedCents);
+            document.getElementById('pointsRedemptionSummary').hidden = pointsRedeemedCents === 0;
+            document.getElementById('grandTotal').textContent = formatMoney(finalTotalCents);
+            document.getElementById('changeAmount').textContent =
+                formatMoney(Math.max(0, cashCents - finalTotalCents));
+            const earnedPoints = customerTypeInput.value === 'REGULAR' && loyaltyMember
+                && pointsRedeemedCents === 0
+                ? (Math.round(finalTotalCents / 100) / 100).toFixed(2)
+                : '0.00';
+            document.getElementById('pointsEarned').textContent = earnedPoints;
+            document.getElementById('pointsRow').hidden =
+                customerTypeInput.value === 'SENIOR_PWD' || !loyaltyCardInput.value.trim();
+            if (needsId && cart.size > 0) {
+                showCheckoutError('Enter the Senior Citizen / PWD ID number to continue.');
+            } else if (checkoutError.textContent === 'Enter the Senior Citizen / PWD ID number to continue.') {
+                checkoutError.hidden = true;
+            }
+            const redemptionError = !redemptionPrecisionValid
+                ? 'Enter points to redeem to two decimal places.'
+                : 'Points redeemed cannot exceed available points or the order total.';
+            if (!redemptionValid) {
+                showCheckoutError(redemptionError);
+            } else if (checkoutError.textContent === redemptionError) {
+                checkoutError.hidden = true;
+            }
             payButton.disabled = !canPay || checkoutInProgress;
+        }
+
+        function checkLoyaltyMember() {
+            window.clearTimeout(loyaltyLookupTimeout);
+            const cardNumber = loyaltyCardInput.value.trim();
+            const lookupSequence = ++loyaltyLookupSequence;
+            loyaltyMember = null;
+            loyaltyLookupPending = false;
+            pointsRedeemedInput.value = '0.00';
+            if (customerTypeInput.value === 'SENIOR_PWD' || !cardNumber) {
+                loyaltyMemberPreview.hidden = true;
+                calculateChange();
+                return;
+            }
+
+            loyaltyLookupPending = true;
+            loyaltyMemberPreview.textContent = 'Checking loyalty card...';
+            loyaltyMemberPreview.hidden = false;
+            checkoutError.hidden = true;
+            calculateChange();
+            loyaltyLookupTimeout = window.setTimeout(async () => {
+                try {
+                    const response = await fetch(
+                        `/loyalty-members/lookup?cardNumber=${encodeURIComponent(cardNumber)}`);
+                    const result = await response.json();
+                    if (lookupSequence !== loyaltyLookupSequence) return;
+                    if (!response.ok) {
+                        throw new Error(result.message || 'Loyalty card lookup failed.');
+                    }
+                    loyaltyMember = result;
+                    loyaltyMemberPreview.textContent =
+                        `${result.fullName} - ${Number(result.totalPoints).toFixed(2)} points`;
+                } catch (error) {
+                    if (lookupSequence !== loyaltyLookupSequence) return;
+                    loyaltyMemberPreview.textContent = error.message;
+                    showCheckoutError(error.message);
+                } finally {
+                    if (lookupSequence === loyaltyLookupSequence) {
+                        loyaltyLookupPending = false;
+                        calculateChange();
+                    }
+                }
+            }, 250);
         }
 
         function showCheckoutError(message) {
@@ -544,7 +769,21 @@
             document.getElementById('receiptTimestamp').textContent =
                 `${formattedDate}, ${formattedTime}`;
             document.getElementById('receiptCashier').textContent = receipt.cashierUsername;
-            document.getElementById('receiptSubtotal').textContent = receipt.totalAmount;
+            document.getElementById('receiptBaseSalesLabel').textContent =
+                receipt.customerType === 'SENIOR_PWD' ? 'VAT-Exempt Sales:' : 'Vatable Sales:';
+            document.getElementById('receiptVatableSales').textContent = receipt.vatableSales;
+            document.getElementById('receiptVat').textContent = receipt.vatAmount;
+            document.getElementById('receiptDiscount').textContent = receipt.discountAmount;
+            document.getElementById('receiptCustomerType').textContent =
+                receipt.customerType === 'SENIOR_PWD' ? 'Senior Citizen / PWD' : 'Regular';
+            document.getElementById('receiptIdOrCard').textContent = receipt.idOrCardNumber || '-';
+            document.getElementById('receiptPoints').textContent = receipt.pointsEarned;
+            document.getElementById('receiptPointsRedeemed').textContent =
+                `${receipt.pointsRedeemed} points (₱${receipt.pointsRedeemed})`;
+            if (receipt.loyaltyMemberName) {
+                document.getElementById('receiptPoints').textContent =
+                    `${receipt.pointsEarned} (balance: ${Number(receipt.loyaltyMemberTotalPoints).toFixed(2)})`;
+            }
             document.getElementById('receiptTotal').textContent = receipt.totalAmount;
             document.getElementById('receiptCash').textContent = receipt.cashTendered;
             document.getElementById('receiptChange').textContent = receipt.changeAmount;
@@ -580,7 +819,11 @@
                             productId: Number(item.id),
                             quantity: item.qty
                         })),
-                        cashTendered: Number(cashInput.value)
+                        cashTendered: Number(cashInput.value),
+                        customerType: customerTypeInput.value,
+                        idNumber: idNumberInput.value,
+                        loyaltyCardNumber: loyaltyCardInput.value,
+                        pointsRedeemed: Number(pointsRedeemedInput.value || 0)
                     })
                 });
                 let result;
@@ -631,6 +874,10 @@
         });
         searchInput.addEventListener('input', filterProducts);
         cashInput.addEventListener('input', calculateChange);
+        customerTypeInput.addEventListener('change', updateCustomerFields);
+        idNumberInput.addEventListener('input', calculateChange);
+        loyaltyCardInput.addEventListener('input', checkLoyaltyMember);
+        pointsRedeemedInput.addEventListener('input', calculateChange);
         document.getElementById('clearCartButton').addEventListener('click', clearCart);
         payButton.addEventListener('click', completePayment);
         document.getElementById('closeReceiptButton').addEventListener('click', () => {

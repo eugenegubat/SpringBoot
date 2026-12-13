@@ -41,6 +41,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.password=",
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.jpa.hibernate.ddl-auto=create-drop",
+        "app.bootstrap.admin-username=admin",
+        "app.bootstrap.admin-password=admin123",
+        "app.bootstrap.cashier-username=cashier",
+        "app.bootstrap.cashier-password=cashier123",
         "app.product-images.directory=target/test-product-images"
 })
 @AutoConfigureMockMvc

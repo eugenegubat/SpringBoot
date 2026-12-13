@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +20,30 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String bootstrapAdminUsername;
+    private final String bootstrapAdminPassword;
+    private final String bootstrapAdminFullName;
+    private final String bootstrapCashierUsername;
+    private final String bootstrapCashierPassword;
+    private final String bootstrapCashierFullName;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${app.bootstrap.admin-username:}") String bootstrapAdminUsername,
+            @Value("${app.bootstrap.admin-password:}") String bootstrapAdminPassword,
+            @Value("${app.bootstrap.admin-full-name:Store Administrator}") String bootstrapAdminFullName,
+            @Value("${app.bootstrap.cashier-username:}") String bootstrapCashierUsername,
+            @Value("${app.bootstrap.cashier-password:}") String bootstrapCashierPassword,
+            @Value("${app.bootstrap.cashier-full-name:Cashier Staff}") String bootstrapCashierFullName) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.bootstrapAdminUsername = bootstrapAdminUsername;
+        this.bootstrapAdminPassword = bootstrapAdminPassword;
+        this.bootstrapAdminFullName = bootstrapAdminFullName;
+        this.bootstrapCashierUsername = bootstrapCashierUsername;
+        this.bootstrapCashierPassword = bootstrapCashierPassword;
+        this.bootstrapCashierFullName = bootstrapCashierFullName;
     }
 
     @Transactional
@@ -56,21 +77,38 @@ public class UserService {
 
     @Transactional
     public void ensureDefaultUsers() {
-        User admin = userRepository.findByUsername("admin").orElseGet(() ->
-                new User("admin", passwordEncoder.encode("admin123"), "Store Administrator", ADMIN));
-        admin.setRole(ADMIN);
-        if (admin.getFullName() == null
-                || admin.getFullName().isBlank()
-                || "Store Cashier".equalsIgnoreCase(admin.getFullName().trim())) {
-            admin.setFullName("Store Administrator");
-        }
-        userRepository.save(admin);
+        String adminUsername = clean(bootstrapAdminUsername);
+        String adminPassword = bootstrapAdminPassword == null ? "" : bootstrapAdminPassword;
+        String cashierUsername = clean(bootstrapCashierUsername);
+        String cashierPassword = bootstrapCashierPassword == null ? "" : bootstrapCashierPassword;
 
-        if (userRepository.findByUsername("cashier").isEmpty()) {
+        validateBootstrapCredentials(adminUsername, adminPassword, "administrator");
+        validateBootstrapCredentials(cashierUsername, cashierPassword, "cashier");
+        if (cashierUsername != null && cashierUsername.equalsIgnoreCase(adminUsername)) {
+            throw new IllegalStateException("Bootstrap administrator and cashier usernames must be different.");
+        }
+
+        if (userRepository.countByRoleIgnoreCase(ADMIN) == 0) {
+            if (adminUsername == null) {
+                throw new IllegalStateException(
+                        "Set BOOTSTRAP_ADMIN_USERNAME and BOOTSTRAP_ADMIN_PASSWORD to create the first administrator.");
+            }
+            if (userRepository.findByUsername(adminUsername).isPresent()) {
+                throw new IllegalStateException(
+                        "The bootstrap administrator username is already assigned to a non-admin account.");
+            }
             userRepository.save(new User(
-                    "cashier",
-                    passwordEncoder.encode("cashier123"),
-                    "Cashier Staff",
+                    adminUsername,
+                    passwordEncoder.encode(adminPassword),
+                    defaultName(bootstrapAdminFullName, "Store Administrator"),
+                    ADMIN));
+        }
+
+        if (cashierUsername != null && userRepository.findByUsername(cashierUsername).isEmpty()) {
+            userRepository.save(new User(
+                    cashierUsername,
+                    passwordEncoder.encode(cashierPassword),
+                    defaultName(bootstrapCashierFullName, "Cashier Staff"),
                     CASHIER));
         }
     }
@@ -122,5 +160,23 @@ public class UserService {
     private boolean isBcryptHash(String value) {
         return value != null
                 && (value.startsWith("$2a$") || value.startsWith("$2b$") || value.startsWith("$2y$"));
+    }
+
+    private void validateBootstrapCredentials(String username, String password, String accountType) {
+        if ((username == null) != password.isBlank()) {
+            throw new IllegalStateException(
+                    "Configure both the bootstrap " + accountType + " username and password, or neither.");
+        }
+    }
+
+    private String clean(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private String defaultName(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value.trim();
     }
 }

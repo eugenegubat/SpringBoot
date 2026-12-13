@@ -4,13 +4,21 @@ import com.grocerypos.model.Product;
 import com.grocerypos.model.Sale;
 import com.grocerypos.model.SaleItem;
 import com.grocerypos.model.User;
+import com.grocerypos.model.LoyaltyMember;
 import com.grocerypos.repository.ProductRepository;
+import com.grocerypos.repository.LoyaltyMemberRepository;
 import com.grocerypos.repository.SaleItemRepository;
 import com.grocerypos.repository.SaleRepository;
 import com.grocerypos.repository.UserRepository;
 import com.grocerypos.service.UserService;
+import com.grocerypos.service.LoyaltyMemberService;
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.temporal.TemporalAdjusters;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,7 +46,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "app.bootstrap.admin-username=admin",
+        "app.bootstrap.admin-password=admin123",
+        "app.bootstrap.cashier-username=cashier",
+        "app.bootstrap.cashier-password=cashier123"
 })
 @AutoConfigureMockMvc
 class RoleAndHistoryIntegrationTest {
@@ -52,6 +65,9 @@ class RoleAndHistoryIntegrationTest {
     private ProductRepository productRepository;
 
     @Autowired
+    private LoyaltyMemberRepository loyaltyMemberRepository;
+
+    @Autowired
     private SaleRepository saleRepository;
 
     @Autowired
@@ -60,10 +76,14 @@ class RoleAndHistoryIntegrationTest {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private LoyaltyMemberService loyaltyMemberService;
+
     @BeforeEach
     void resetDatabase() {
         saleItemRepository.deleteAll();
         saleRepository.deleteAll();
+        loyaltyMemberRepository.deleteAll();
         productRepository.deleteAll();
         userRepository.deleteAll();
         userService.ensureDefaultUsers();
@@ -101,6 +121,72 @@ class RoleAndHistoryIntegrationTest {
                 .andExpect(view().name("login"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(
                         "Invalid username or password!")));
+    }
+
+    @Test
+    void loyaltyMembersAreSeededAndCashiersCanRegisterMembersWithoutManagingStaff() throws Exception {
+        loyaltyMemberService.ensureSampleMembers();
+        assertEquals(3, loyaltyMemberRepository.count());
+
+        MockHttpSession cashierSession = login("cashier", "cashier123");
+        mockMvc.perform(get("/loyalty-members").session(cashierSession))
+                .andExpect(status().isOk())
+                .andExpect(view().name("members"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Juan Dela Cruz")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Loyalty Members")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Manage Users"))));
+
+        mockMvc.perform(post("/loyalty-members").session(cashierSession)
+                        .param("fullName", "New Member")
+                        .param("cardNumber", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/loyalty-members"));
+        assertEquals("New Member", loyaltyMemberRepository.findByCardNumber("GUD-1004")
+                .orElseThrow().getFullName());
+
+        mockMvc.perform(get("/loyalty-members/lookup")
+                        .session(cashierSession)
+                        .param("cardNumber", "GUD-1004"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("New Member")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("totalPoints")));
+
+        mockMvc.perform(get("/users").session(cashierSession))
+                .andExpect(status().isForbidden());
+
+        MockHttpSession adminSession = login("admin", "admin123");
+        mockMvc.perform(get("/loyalty-members").session(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(view().name("members"));
+    }
+
+    @Test
+    void cashierCanRemoveLoyaltyMemberAndMissingMemberIsHandledGracefully() throws Exception {
+        var member = loyaltyMemberRepository.saveAndFlush(
+                new LoyaltyMember("GUD-1010", "Remove Me"));
+        MockHttpSession cashierSession = login("cashier", "cashier123");
+
+        mockMvc.perform(get("/loyalty-members").session(cashierSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("<th>Actions</th>")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">Remove</button>")));
+
+        mockMvc.perform(post("/loyalty-members/{id}/remove", member.getId()).session(cashierSession))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/loyalty-members"))
+                .andExpect(flash().attribute("successMessage", "Loyalty member removed."));
+        assertFalse(loyaltyMemberRepository.existsById(member.getId()));
+        mockMvc.perform(get("/loyalty-members/lookup")
+                        .session(cashierSession)
+                        .param("cardNumber", member.getCardNumber()))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Loyalty card not found")));
+
+        mockMvc.perform(post("/loyalty-members/{id}/remove", member.getId()).session(cashierSession))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("errorMessage", "Loyalty member not found."));
     }
 
     @Test
@@ -184,6 +270,8 @@ class RoleAndHistoryIntegrationTest {
         sale.setTotalAmount(new BigDecimal("5.00"));
         sale.setCashTendered(new BigDecimal("10.00"));
         sale.setChangeAmount(new BigDecimal("5.00"));
+        sale.setPointsEarned(new BigDecimal("1.00"));
+        sale.setPointsRedeemed(new BigDecimal("2.00"));
         SaleItem item = new SaleItem();
         item.setProduct(product);
         item.setProductName("Rice");
@@ -198,6 +286,8 @@ class RoleAndHistoryIntegrationTest {
                 .andExpect(view().name("sales"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Dec 03, 2026, 12:30 PM")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Rice")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Points Redeemed")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("2.00")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Clear History")));
 
         MockHttpSession cashierSession = login("cashier", "cashier123");
@@ -211,6 +301,51 @@ class RoleAndHistoryIntegrationTest {
         assertEquals(0, saleItemRepository.count());
         assertEquals(1, productRepository.count());
         assertEquals(3, userRepository.count());
+    }
+
+    @Test
+    void salesHistoryShowsPeriodTotalsForTodayWeekMonthAndAllTime() throws Exception {
+        LocalDate today = LocalDate.now();
+        LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate priorToWeek = weekStart.minusDays(1);
+        boolean priorSaleIsThisMonth = YearMonth.from(priorToWeek).equals(YearMonth.from(today));
+        saleRepository.saveAll(List.of(
+                createSale("today-receipt", today.atTime(12, 0), "10.00"),
+                createSale("prior-week-receipt", priorToWeek.atTime(12, 0), "5.00")));
+
+        MockHttpSession adminSession = login("admin", "admin123");
+        mockMvc.perform(get("/sales").session(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Sales Report / Period Totals")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "id=\"periodTotalSales\">10.00")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "id=\"periodTransactionCount\">1</strong>")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "data-sales-period=\"This Week\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "data-total-sales=\"10.00\" data-transactions=\"1\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "data-sales-period=\"This Month\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "data-total-sales=\"" + (priorSaleIsThisMonth ? "15.00" : "10.00")
+                                + "\" data-transactions=\"" + (priorSaleIsThisMonth ? "2" : "1") + "\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "data-sales-period=\"All Time\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "data-total-sales=\"15.00\" data-transactions=\"2\"")));
+    }
+
+    private Sale createSale(String receiptNumber, LocalDateTime createdAt, String totalAmount) {
+        Sale sale = new Sale();
+        sale.setReceiptNumber(receiptNumber);
+        sale.setCreatedAt(createdAt);
+        sale.setCashierUsername("cashier");
+        sale.setTotalAmount(new BigDecimal(totalAmount));
+        sale.setCashTendered(new BigDecimal(totalAmount));
+        sale.setChangeAmount(BigDecimal.ZERO);
+        return sale;
     }
 
     private MockHttpSession login(String username, String password) throws Exception {
