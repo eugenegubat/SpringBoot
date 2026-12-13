@@ -20,6 +20,10 @@
         .field label { font-size: .88rem; font-weight: 700; }
         .field input, .field select { min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 5px; color: var(--slate); background: var(--panel); font-size: .95rem; }
         .field input:focus, .field select:focus { border-color: var(--indigo-bright); outline: 2px solid var(--indigo-tint); }
+        .password-input-group { display: flex; min-width: 0; }
+        .password-input-group input { flex: 1; min-width: 0; border-radius: 5px 0 0 5px; }
+        .password-toggle { padding: 0 10px; border: 1px solid var(--border); border-left: 0; border-radius: 0 5px 5px 0; color: var(--indigo); background: var(--panel-soft); font-size: .85rem; font-weight: 700; cursor: pointer; }
+        .password-toggle:focus-visible { outline: 2px solid var(--indigo-bright); outline-offset: 2px; }
         .field-error { color: var(--danger); font-size: .8rem; }
         .primary-btn, .delete-btn { padding: 9px 13px; border: 0; border-radius: 5px; color: var(--panel); font-weight: 700; cursor: pointer; }
         .primary-btn { background: var(--indigo); }
@@ -63,7 +67,10 @@
                 </div>
                 <div class="field">
                     <label for="password">Password</label>
-                    <input id="password" type="password" th:field="*{password}" autocomplete="new-password" required>
+                    <div class="password-input-group">
+                        <input id="password" type="password" th:field="*{password}" autocomplete="new-password" required>
+                        <button type="button" class="password-toggle" aria-label="Show password" aria-controls="password" aria-pressed="false">Show</button>
+                    </div>
                     <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
                 </div>
                 <div class="field">
@@ -110,5 +117,17 @@
         </table>
     </div>
 </main>
+<script>
+    document.querySelectorAll('.password-toggle').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var password = document.getElementById(button.getAttribute('aria-controls'));
+            var isVisible = password.type === 'password';
+            password.type = isVisible ? 'text' : 'password';
+            button.textContent = isVisible ? 'Hide' : 'Show';
+            button.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
+            button.setAttribute('aria-pressed', String(isVisible));
+        });
+    });
+</script>
 </body>
 </html>

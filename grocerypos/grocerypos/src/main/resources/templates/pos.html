@@ -308,7 +308,7 @@
                     <span>₱<span id="vatAmount">0.00</span></span>
                 </div>
                 <div class="summary-row">
-                    <span>Senior/PWD Discount:</span>
+                    <span id="discountLabel">Senior/PWD Discount:</span>
                     <span>-₱<span id="discountAmount">0.00</span></span>
                 </div>
                 <div class="summary-row" id="pointsRedemptionSummary" hidden>
@@ -376,7 +376,7 @@
             <div class="receipt-totals">
                 <div class="summary-row"><span id="receiptBaseSalesLabel">Vatable Sales:</span><span>₱<span id="receiptVatableSales"></span></span></div>
                 <div class="summary-row"><span>VAT:</span><span>₱<span id="receiptVat"></span></span></div>
-                <div class="summary-row"><span>Discount:</span><span>-₱<span id="receiptDiscount"></span></span></div>
+                <div class="summary-row"><span id="receiptDiscountLabel">Discount:</span><span>-₱<span id="receiptDiscount"></span></span></div>
                 <div class="summary-row"><span>Customer Type:</span><span id="receiptCustomerType"></span></div>
                 <div class="summary-row"><span>ID / Loyalty Card:</span><span id="receiptIdOrCard"></span></div>
                 <div class="summary-row"><span>Points Earned:</span><span id="receiptPoints"></span></div>
@@ -621,6 +621,8 @@
             document.getElementById('idNumberField').hidden = !isSeniorPwd;
             idNumberInput.required = isSeniorPwd;
             loyaltyCardInput.disabled = isSeniorPwd;
+            document.getElementById('discountLabel').textContent =
+                isSeniorPwd ? 'Senior/PWD Discount (20%):' : 'Senior/PWD Discount:';
             if (isSeniorPwd) {
                 window.clearTimeout(loyaltyLookupTimeout);
                 loyaltyLookupSequence++;
@@ -771,6 +773,8 @@
             document.getElementById('receiptCashier').textContent = receipt.cashierUsername;
             document.getElementById('receiptBaseSalesLabel').textContent =
                 receipt.customerType === 'SENIOR_PWD' ? 'VAT-Exempt Sales:' : 'Vatable Sales:';
+            document.getElementById('receiptDiscountLabel').textContent =
+                receipt.customerType === 'SENIOR_PWD' ? 'Discount (20%):' : 'Discount:';
             document.getElementById('receiptVatableSales').textContent = receipt.vatableSales;
             document.getElementById('receiptVat').textContent = receipt.vatAmount;
             document.getElementById('receiptDiscount').textContent = receipt.discountAmount;

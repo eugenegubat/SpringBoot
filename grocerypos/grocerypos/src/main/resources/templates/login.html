@@ -15,6 +15,10 @@
         .form-group label { display: block; margin-bottom: 6px; color: var(--slate); font-weight: 700; }
         .form-group input { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 6px; color: var(--slate); background: var(--panel); font-size: 1rem; }
         .form-group input:focus { border-color: var(--indigo-bright); outline: 2px solid var(--indigo-tint); }
+        .password-input-group { display: flex; min-width: 0; }
+        .password-input-group input { flex: 1; min-width: 0; border-radius: 6px 0 0 6px; }
+        .password-toggle { padding: 0 12px; border: 1px solid var(--border); border-left: 0; border-radius: 0 6px 6px 0; color: var(--indigo); background: var(--panel-soft); font-size: .9rem; font-weight: 700; cursor: pointer; }
+        .password-toggle:focus-visible { outline: 2px solid var(--indigo-bright); outline-offset: 2px; }
         .btn-login { width: 100%; padding: 12px; border: 0; border-radius: 6px; color: var(--panel); background: var(--indigo); font-size: 1rem; font-weight: 700; cursor: pointer; }
         .btn-login:hover { background: var(--indigo-hover); }
         .error-msg { margin-bottom: 18px; padding: 10px 12px; border-radius: 6px; color: var(--danger); background: var(--danger-tint); font-size: .9rem; }
@@ -33,10 +37,25 @@
         </div>
         <div class="form-group">
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" required>
+            <div class="password-input-group">
+                <input type="password" id="password" name="password" required>
+                <button type="button" class="password-toggle" aria-label="Show password" aria-controls="password" aria-pressed="false">Show</button>
+            </div>
         </div>
         <button type="submit" class="btn-login">Login</button>
     </form>
 </div>
+<script>
+    document.querySelectorAll('.password-toggle').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var password = document.getElementById(button.getAttribute('aria-controls'));
+            var isVisible = password.type === 'password';
+            password.type = isVisible ? 'text' : 'password';
+            button.textContent = isVisible ? 'Hide' : 'Show';
+            button.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
+            button.setAttribute('aria-pressed', String(isVisible));
+        });
+    });
+</script>
 </body>
 </html>

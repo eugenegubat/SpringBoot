@@ -66,6 +66,7 @@
         .receipt-lines th:last-child, .receipt-lines td:last-child { text-align: right; white-space: nowrap; }
         .receipt-total { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: .9rem; }
         .receipt-total.grand { margin-top: 12px; padding-top: 10px; border-top: 2px dashed var(--border); color: var(--coral); font-size: 1.05rem; font-weight: 800; }
+        .receipt-total.final-total { color: var(--coral); font-weight: 800; }
         .receipt-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 22px 22px; }
         .receipt-close { padding: 8px 12px; border: 0; border-radius: 5px; color: var(--slate); background: var(--indigo-tint); font-weight: 700; cursor: pointer; }
         @media (max-width: 700px) {
@@ -202,7 +203,7 @@
                                 <span>₱<span th:text="${#numbers.formatDecimal(sale.vatAmount, 1, 2)}">0.00</span></span>
                             </div>
                             <div class="receipt-total">
-                                <span>Discount</span>
+                                <span th:text="${sale.customerType == T(com.grocerypos.model.CustomerType).SENIOR_PWD ? 'Discount (20%)' : 'Discount'}">Discount</span>
                                 <span>-₱<span th:text="${#numbers.formatDecimal(sale.discountAmount, 1, 2)}">0.00</span></span>
                             </div>
                             <div class="receipt-total">
@@ -213,7 +214,7 @@
                                 <span>Points Redeemed</span>
                                 <span th:text="${#numbers.formatDecimal(sale.pointsRedeemed, 1, 2)}">0.00</span>
                             </div>
-                            <div class="receipt-total">
+                            <div class="receipt-total final-total">
                                 <span>Final Total</span>
                                 <strong>₱<span th:text="${#numbers.formatDecimal(sale.totalAmount, 1, 2)}">0.00</span></strong>
                             </div>
