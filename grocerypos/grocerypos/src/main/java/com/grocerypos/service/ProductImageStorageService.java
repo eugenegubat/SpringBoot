@@ -19,7 +19,7 @@ public class ProductImageStorageService {
     private final Path imageDirectory;
 
     public ProductImageStorageService(
-            @Value("${app.product-images.directory:src/main/resources/static/images/products}") String imageDirectory) {
+            @Value("${app.product-images.directory:data/product-images}") String imageDirectory) {
         this.imageDirectory = Path.of(imageDirectory).toAbsolutePath().normalize();
     }
 

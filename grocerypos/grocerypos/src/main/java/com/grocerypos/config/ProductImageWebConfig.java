@@ -12,7 +12,7 @@ public class ProductImageWebConfig implements WebMvcConfigurer {
     private final String imageDirectory;
 
     public ProductImageWebConfig(
-            @Value("${app.product-images.directory:src/main/resources/static/images/products}") String imageDirectory) {
+            @Value("${app.product-images.directory:data/product-images}") String imageDirectory) {
         String location = Path.of(imageDirectory).toAbsolutePath().normalize().toUri().toString();
         this.imageDirectory = location.endsWith("/") ? location : location + "/";
     }
